@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>タブブラウザ</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--strip:#dee1e6;--tab:transparent;--tabon:#ffffff;--tool:#ffffff;--omni:#f1f3f4;--fg:#202124;--sub:#5f6368;--line:#dadce0;--hover:#e8eaed;--blue:#1a73e8;--card:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--strip:#202124;--tabon:#35363a;--tool:#35363a;--omni:#202124;--fg:#e8eaed;--sub:#9aa0a6;--line:#4a4c50;--hover:#3c4043;--blue:#8ab4f8;--card:#292a2d}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--tool);color:var(--fg);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",Roboto,sans-serif}
+button{font-family:inherit;color:inherit;cursor:pointer}
+#app{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;height:100%}
+#strip{display:-webkit-flex;display:flex;align-items:flex-end;background:var(--strip);padding:8px 8px 0;overflow-x:auto;white-space:nowrap;flex:none}
+.tab{position:relative;display:-webkit-flex;display:flex;align-items:center;width:180px;min-width:110px;height:34px;padding:0 4px 0 10px;border-radius:10px 10px 0 0;font-size:14px;cursor:pointer;flex:none;background:var(--tab)}
+.tab.on{background:var(--tabon)}
+.tab:not(.on)::after{content:"";position:absolute;right:0;top:10px;height:18px;border-right:1px solid var(--line)}
+.fav{width:18px;height:18px;border-radius:9px;background:var(--blue);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-right:8px;flex:none;overflow:hidden}
+.tab span.t{flex:1;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.x{width:22px;height:22px;border:0;background:transparent;border-radius:11px;font-size:12px;padding:0;color:var(--sub);flex:none}
+.x:active{background:var(--hover)}
+.plus{width:28px;height:28px;margin:0 0 3px 4px;padding:0;border:0;background:transparent;border-radius:14px;font-size:18px;color:var(--sub);flex:none}
+.plus:active{background:var(--hover)}
+#tool{display:-webkit-flex;display:flex;align-items:center;background:var(--tool);padding:6px 8px;flex:none}
+.ib{width:34px;height:34px;margin-right:2px;padding:0;border:0;background:transparent;border-radius:17px;font-size:17px;color:var(--sub);flex:none}
+.ib:active{background:var(--hover)}
+.ib.dis{opacity:.35}
+#omni{display:-webkit-flex;display:flex;align-items:center;flex:1;min-width:0;height:36px;background:var(--omni);border-radius:18px;padding:0 6px 0 14px;margin:0 6px;border:2px solid transparent}
+#omni.focus{border-color:var(--blue);background:var(--tool)}
+#lock{display:-webkit-flex;display:flex;align-items:center;margin-right:8px;color:var(--sub);flex:none}
+#url{flex:1;min-width:0;height:32px;border:0;outline:0;background:transparent;font-size:16px;color:var(--fg)}
+#menu{position:absolute;right:8px;top:100px;z-index:10;display:none;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 0;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:14px 18px;font-size:15px}
+#menu button:active{background:var(--hover)}
+#bm{display:-webkit-flex;display:flex;align-items:center;background:var(--tool);border-bottom:1px solid var(--line);padding:2px 8px 6px;overflow-x:auto;white-space:nowrap;flex:none}
+.bmi{display:-webkit-flex;display:flex;align-items:center;height:32px;margin-right:4px;padding:0 10px;border:0;background:transparent;border-radius:16px;font-size:13px;flex:none}
+.bmi:active{background:var(--hover)}
+.bmi .fav{width:16px;height:16px;line-height:16px;font-size:10px;margin-right:6px}
+#main{position:relative;flex:1;min-height:0;background:var(--tool)}
+iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff}
+#ntp{position:absolute;left:0;top:0;right:0;bottom:0;overflow:auto;text-align:center;padding:16px 16px 70px;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:center;justify-content:center;-webkit-align-items:center;align-items:center}
+#logo{font-size:44px;font-weight:bold;letter-spacing:2px;margin:10px 0 24px}
+#logo b:nth-child(1){color:#4285f4}#logo b:nth-child(2){color:#ea4335}#logo b:nth-child(3){color:#fbbc05}#logo b:nth-child(4){color:#34a853}
+#sbox{display:-webkit-flex;display:flex;align-items:center;max-width:560px;height:48px;margin:0 auto 28px;border:1px solid var(--line);border-radius:24px;padding:0 8px 0 18px;background:var(--card)}
+#sbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:16px;color:var(--fg);height:44px}
+#sbox button{width:40px;height:40px;border:0;background:transparent;font-size:18px}
+.sc{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;justify-content:center;max-width:640px;margin:0 auto}
+.s{width:112px;margin:0 4px 14px;border:0;background:transparent;padding:6px;border-radius:12px;font-size:13px}
+.s:active{background:var(--hover)}
+.s .c{width:48px;height:48px;margin:0 auto 8px;border-radius:24px;background:var(--omni);font-size:20px;line-height:48px;font-weight:bold;color:var(--blue)}
+#hint{position:absolute;left:0;right:0;bottom:12px;padding:0 16px;font-size:12px;color:var(--sub);line-height:1.7}
+#toast{position:absolute;left:50%;bottom:20px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:#323232;color:#fff;font-size:13px;padding:10px 16px;border-radius:8px;display:none;z-index:20}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="strip"></div>
+  <div id="tool">
+    <button class="ib" id="back" type="button" title="戻る">←</button>
+    <button class="ib" id="fwd" type="button" title="進む">→</button>
+    <button class="ib" id="reload" type="button" title="再読み込み">↻</button>
+    <div id="omni"><span id="lock"></span><input id="url" type="text" placeholder="検索またはURLを入力" autocomplete="off" autocapitalize="off"></div>
+    <button class="ib" id="more" type="button" title="メニュー">⋮</button>
+  </div>
+  <div id="menu">
+    <button type="button" id="m-new">新しいタブ</button>
+    <button type="button" id="m-ext">別ウィンドウで開く</button>
+    <button type="button" id="m-closeall">ほかのタブを閉じる</button>
+  </div>
+  <div id="main">
+    <div id="ntp">
+      <div class="sc" id="sc"></div>
+      <div id="hint">サイトによっては、埋め込みを禁止していて表示されないことがあります。<br>その場合は ⋮ メニューの「別ウィンドウで開く」を使ってください。</div>
+    </div>
+    <div id="toast"></div>
+  </div>
+</div>
+<script>
+var LINKS=[
+  ["Google","https://www.google.com/webhp?igu=1"],
+  ["X","https://x.com/"],
+  ["pixiv","https://www.pixiv.net/"],
+  ["Yahoo! JAPAN","https://www.yahoo.co.jp/"],
+  ["Wikipedia","https://ja.wikipedia.org/"]
+];
+var bookmarks=LINKS.slice(0);
+var tabs=[],active=0,nextId=1,MAX=8;
+var $=function(id){return document.getElementById(id)};
+var elStrip=$("strip"),elMain=$("main"),elNtp=$("ntp"),elUrl=$("url"),elMenu=$("menu");
+
+function host(u){var m=u.match(/^https?:\/\/([^\/?#]+)/i);return m?m[1].replace(/^www\./,""):u}
+function normalize(s){
+  s=s.replace(/^\s+|\s+$/g,"");
+  if(!s)return "";
+  if(/^https?:\/\//i.test(s))return s;
+  if(/^[^\s\/]+\.[a-z]{2,}(\/.*)?$/i.test(s))return "https://"+s;
+  return "https://search.yahoo.com/search?p="+encodeURIComponent(s);
+}
+function initial(s){return (s||"N").charAt(0).toUpperCase()}
+var SV='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">';
+var ICON_LOCK=SV+'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+var ICON_SEARCH=SV+'<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg>';
+var ICON_INFO=SV+'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>';
+function toast(m){var e=$("toast");e.textContent=m;e.style.display="block";setTimeout(function(){e.style.display="none"},2200)}
+
+function load(t,url){
+  t.url=url;t.title=url?host(url):"";
+  if(url){
+    if(t.frame){t.frame.src=url}
+    else{
+      var f=document.createElement("iframe");
+      f.setAttribute("referrerpolicy","no-referrer");
+      f.style.display="none";f.src=url;
+      elMain.appendChild(f);t.frame=f;
+    }
+  }
+  render();
+}
+function go(t,url){
+  t.hist=t.hist.slice(0,t.pos+1);
+  t.hist.push(url);t.pos=t.hist.length-1;
+  load(t,url);
+}
+function newTab(url){
+  if(tabs.length>=MAX){toast("タブは"+MAX+"個までです");return}
+  var t={id:nextId++,url:"",title:"",frame:null,hist:[""],pos:0};
+  tabs.push(t);active=tabs.length-1;
+  if(url){go(t,url)}else{render()}
+}
+function closeTab(i){
+  var t=tabs[i];
+  if(t.frame){elMain.removeChild(t.frame)}
+  tabs.splice(i,1);
+  if(!tabs.length){newTab("");return}
+  if(active>=tabs.length)active=tabs.length-1;
+  else if(i<active)active--;
+  render();
+}
+function render(){
+  var i,t,d,s,f,b;
+  elStrip.innerHTML="";
+  for(i=0;i<tabs.length;i++){
+    (function(i){
+      t=tabs[i];
+      d=document.createElement("div");
+      d.className="tab"+(i===active?" on":"");
+      f=document.createElement("div");f.className="fav";f.textContent=initial(t.title||"新");
+      s=document.createElement("span");s.className="t";s.textContent=t.title||"新しいタブ";
+      b=document.createElement("button");b.className="x";b.type="button";b.textContent="✕";
+      b.onclick=function(e){if(e&&e.stopPropagation)e.stopPropagation();closeTab(i)};
+      d.onclick=function(){active=i;render()};
+      d.appendChild(f);d.appendChild(s);d.appendChild(b);
+      elStrip.appendChild(d);
+    })(i);
+  }
+  b=document.createElement("button");b.className="plus";b.type="button";b.textContent="＋";
+  b.onclick=function(){newTab("")};
+  elStrip.appendChild(b);
+  for(i=0;i<tabs.length;i++){
+    if(tabs[i].frame)tabs[i].frame.style.display=(i===active&&tabs[i].url)?"block":"none";
+  }
+  t=tabs[active];
+  elNtp.style.display=t.url?"none":"flex";
+  elUrl.value=t.url;
+  $("lock").innerHTML=/^https:/i.test(t.url)?ICON_LOCK:(t.url?ICON_INFO:ICON_SEARCH);
+  $("back").className="ib"+(t.pos>0?"":" dis");
+  $("fwd").className="ib"+(t.pos<t.hist.length-1?"":" dis");
+}
+function isBm(u){for(var i=0;i<bookmarks.length;i++){if(bookmarks[i][1]===u)return i}return -1}
+function renderBm(){
+  var box=$("bm"),i,b,f;
+  box.innerHTML="";
+  for(i=0;i<bookmarks.length;i++){
+    (function(l){
+      b=document.createElement("button");b.className="bmi";b.type="button";
+      f=document.createElement("div");f.className="fav";f.textContent=initial(l[0]);
+      b.appendChild(f);b.appendChild(document.createTextNode(l[0]));
+      b.onclick=function(){go(tabs[active],l[1])};
+      box.appendChild(b);
+    })(bookmarks[i]);
+  }
+}
+function submit(v){var u=normalize(v);if(u)go(tabs[active],u)}
+
+(function(){
+  var box=$("sc"),i,b,c,n;
+  for(i=0;i<LINKS.length;i++){
+    (function(l){
+      b=document.createElement("button");b.className="s";b.type="button";
+      c=document.createElement("div");c.className="c";c.textContent=initial(l[0]);
+      n=document.createElement("div");n.textContent=l[0];
+      b.appendChild(c);b.appendChild(n);
+      b.onclick=function(){go(tabs[active],l[1])};
+      box.appendChild(b);
+    })(LINKS[i]);
+  }
+})();
+
+$("back").onclick=function(){var t=tabs[active];if(t.pos>0){t.pos--;load(t,t.hist[t.pos])}};
+$("fwd").onclick=function(){var t=tabs[active];if(t.pos<t.hist.length-1){t.pos++;load(t,t.hist[t.pos])}};
+$("reload").onclick=function(){var t=tabs[active];if(t.frame&&t.url){t.frame.src=t.url}};
+elUrl.onkeydown=function(e){if(e.keyCode===13||e.key==="Enter"){submit(elUrl.value);elUrl.blur()}};
+elUrl.onfocus=function(){$("omni").className="focus";try{elUrl.select()}catch(e){}};
+elUrl.onblur=function(){$("omni").className=""};
+function menu(show){elMenu.style.display=show?"block":"none"}
+$("more").onclick=function(e){if(e&&e.stopPropagation)e.stopPropagation();menu(elMenu.style.display!=="block")};
+document.onclick=function(){menu(false)};
+$("m-new").onclick=function(){newTab("")};
+$("m-ext").onclick=function(){var u=tabs[active].url||normalize(elUrl.value);if(u)window.open(u,"_blank")};
+$("m-closeall").onclick=function(){
+  var keep=tabs[active],i;
+  for(i=0;i<tabs.length;i++){if(tabs[i]!==keep&&tabs[i].frame)elMain.removeChild(tabs[i].frame)}
+  tabs=[keep];active=0;render();
+};
+newTab("");
+</script>
+</body>
+</html>
